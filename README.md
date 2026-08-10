@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Тестовое задание
 
-## Getting Started
+## Запуск
 
-First, run the development server:
+Чтобы запустить `npm run dev`. Сразу запустится и сервер next, и сервер с сокетом (объединение через concurrently)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+URL - `http://localhost:3000` Будет сразу редирект на `http://localhost:3000/chat`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Принятые решения
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Граница server/client компонентов
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Страница /chat — Server Component (без 'use client'). Она вызывает getMeetings() напрямую и рендерит первый кадр списка встреч. Список попадает в исходный HTML — виден даже при выключенном JavaScript.
 
-## Learn More
+Интерактивность вынесена в отдельные клиентские компоненты. Чат не может быть серверным, т.к. WebSocket живёт только в браузере.
 
-To learn more about Next.js, take a look at the following resources:
+### Синглтон ChatClient + useSyncExternalStor
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Вся логика WebSocket живёт в классе ChatClient. Один экземпляр на страницу. Состояние идет как иммутабельный снимок (Snapshot), который React читает через useSyncExternalStore.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Зачем: - Состояние переживает StrictMode (один WebSocket, а не два) - UI-компонент не знает про WS — только send(text) и retry(id) - Хотел попробовать обойтись без библиотеки состояний, например как Zustand.
 
-## Deploy on Vercel
+ChatClient импортируется только из клиентских компонентов. Есди в Next.js импортировать его в серверный код, то он стал бы общим для всех пользователей.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Отпарвка сообщений
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Сообщения отправляются как `{type: 'chat', id: crypto.randomUUID(), text}`. Echo-сервер возвращает ровно то, что получил. Сопоставление идет по id, а не по тексту. Это сделано для того, чтоюы два одинаковых сообщения подряд не перепутались.
+
+Непарсимый ответ показывается как сообщение консультанта (`try/catch`).
+
+### Переподключение
+
+При обрыве соединения клиент переподключается с растущей задержкой: _0.5 -> 1 -> 2 -> 4 -> 8 с_. При успешном подключении задержка сбрасывается. Защищает сервер от лавины переподключений и не заставляет ждать слишком долго при кратковременном сбое.
+
+Также добавлена кнопка повторной отправки сообщения.
+
+### Ping-pong
+
+Решил добавить сам, т.к. WebSocket может отключиться, но не сказать это браузеру. Для этого из браузера пингуем сервер и в случае отказа получения пинга рвем соединение. Любое сообщение означает, что есть соединение.
+
+### Темная тема
+
+Tailwind v4 применяет dark:-классы до отрисовки. Нет JS кода и никакой логики.
+
+## Затраченное время
+
+Для меня было в новинку работать с WebSocket, поэтому я старался вникать в работу, а не просто делать тяп-ляп. Также много времени ушло на рефакторинг.
+
+На весь проект ушло примерно 15-20 часов.
