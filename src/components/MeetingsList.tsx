@@ -37,8 +37,8 @@ export const MeetingsList = ({ initialMeetings }: MeetingsListProps) => {
             <button
                onClick={() => refetch()}
                disabled={isFetching}
-               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60 transition     
-       focus-visible:ring-2 focus-visible:ring-indigo-500"
+               className={`inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60 transition focus-visible:ring-2 focus-visible:ring-indigo-500
+                  ${isFetching ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                aria-label={
                   isFetching ? 'Обновление…' : 'Обновить список встреч'
                }

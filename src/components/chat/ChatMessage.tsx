@@ -17,9 +17,9 @@ export const ChatMessage = ({ message, retryConnecting }: ChatMessageProps) => {
             isUser ? 'justify-end' : 'justify-start'
          } animate-fade-slide motion-reduce:animate-none`}
       >
-         <div>
+         <div className="min-w-0">
             <div
-               className={` rounded-2xl px-4 py-2.5 text-sm ${
+               className={`break-words rounded-2xl px-4 py-2.5 text-sm ${
                   isUser
                      ? 'ml-auto bg-indigo-600 text-white dark:bg-indigo-500'
                      : 'bg-white border border-slate-200 dark:bg-slate-700 dark:border-slate-700 dark:text-slate-100'
